@@ -1,0 +1,25 @@
+name: Build Plugin ZIP
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Create plugin structure
+        run: |
+          mkdir -p aiindex-schema-manager/includes
+          cp aiindex-schema-manager.php aiindex-schema-manager/
+          cp -r includes/* aiindex-schema-manager/includes/
+          cp README.md aiindex-schema-manager/ 2>/dev/null || true
+          cp CHANGELOG.md aiindex-schema-manager/ 2>/dev/null || true
+          zip -r aiindex-schema-manager.zip aiindex-schema-manager
+      
+      - name: Upload to release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: aiindex-schema-manager.zip
