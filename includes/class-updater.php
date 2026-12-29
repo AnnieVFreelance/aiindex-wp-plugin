@@ -209,12 +209,13 @@ class AIIndex_Schema_Updater {
             return $result;
         }
         
-        $install_directory = plugin_dir_path($this->plugin_file);
-        $wp_filesystem->move($result['destination'], $install_directory);
+        $install_directory = trailingslashit(WP_PLUGIN_DIR) . $this->slug;
+        if (untrailingslashit($result['destination']) !== untrailingslashit($install_directory)) {
+            if (!$wp_filesystem->move($result['destination'], $install_directory, true)) {
+                return new WP_Error('aiindex_install_failed', 'Could not move the updated AIIndex plugin into its installation directory.');
+            }
+        }
         $result['destination'] = $install_directory;
-        
-        // Reactivate plugin
-        activate_plugin($this->plugin_file);
         
         return $result;
     }
