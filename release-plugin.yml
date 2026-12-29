@@ -1,0 +1,30 @@
+name: Build Plugin ZIP
+
+on:
+  release:
+    types: [published]
+
+# Lets this workflow attach the zip to the release
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Create plugin zip
+        run: |
+          mkdir -p aiindex-schema-manager/includes
+          cp aiindex-schema-manager.php aiindex-schema-manager/
+          cp -r includes/* aiindex-schema-manager/includes/
+          cp -r assets aiindex-schema-manager/
+          cp README.md CHANGELOG.md aiindex-schema-manager/
+          zip -r aiindex-schema-manager.zip aiindex-schema-manager
+
+      - name: Attach zip to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" aiindex-schema-manager.zip --clobber

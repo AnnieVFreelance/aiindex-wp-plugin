@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: AIIndex Schema Manager
- * Plugin URI: https://github.com/YOUR_USERNAME/aiindex-schema-manager
+ * Plugin URI: https://ai.answers-hub.club/plugin-guide
  * Description: Receives and displays JSON-LD schema markup and LLMs.txt files from the AIIndex platform.
- * Version: 1.1.1
+ * Version: 1.5.0
  * Author: AIIndex
- * Author URI: https://aiindex.com
+ * Author URI: https://ai.answers-hub.club
  * License: MIT
  * License URI: https://opensource.org/licenses/MIT
  * Text Domain: aiindex-schema-manager
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('AIINDEX_SCHEMA_VERSION', '1.1.0');
+define('AIINDEX_SCHEMA_VERSION', '1.5.0');
 define('AIINDEX_SCHEMA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AIINDEX_SCHEMA_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -42,10 +42,23 @@ class AIIndex_Schema_Manager {
         // Initialize hooks
         add_action('init', array($this, 'init'));
         add_action('rest_api_init', array($this, 'register_rest_routes'));
-        add_action('wp_head', array($this, 'output_schemas'), 1);
         add_action('admin_menu', array($this, 'add_admin_menu'));
         add_action('admin_init', array($this, 'register_settings'));
         add_action('admin_enqueue_scripts', array($this, 'admin_styles'));
+        // Keep the menu icon at menu size on every admin screen
+        add_action('admin_head', function () {
+            echo '<style>#toplevel_page_aiindex-schemas .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1}</style>';
+        });
+        
+        // Page output, validation, intent and extra admin screens
+        foreach (array('validator', 'intent', 'output', 'freshness', 'admin') as $file) {
+            require_once AIINDEX_SCHEMA_PLUGIN_DIR . 'includes/class-' . $file . '.php';
+        }
+        new AIIndex_Output();
+        new AIIndex_Freshness();
+        if (is_admin()) {
+            new AIIndex_Admin();
+        }
         
         // Auto-updater
         require_once AIINDEX_SCHEMA_PLUGIN_DIR . 'includes/class-updater.php';
@@ -53,40 +66,10 @@ class AIIndex_Schema_Manager {
     }
     
     /**
-     * Get custom menu icon (AiIndex brand logo - monochrome version with sparkles and checkboxes)
+     * Get custom menu icon (AiIndex brand icon)
      */
     private function get_menu_icon() {
-        // Base64 encoded SVG icon - Official AiIndex brand logo (mono) adapted for WP toolbar
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor">
-            <!-- Main sparkle -->
-            <path d="M238.26,317.74c-7.93-27.76-10.5-30.41-39.43-38.93-1.66-.49-1.64-2.86.03-3.32,27.94-7.86,31.61-10.54,39.21-39.56.45-1.73,2.92-1.72,3.35.01,7.03,28.21,11.83,32.4,40.37,39.67,1.72.44,1.74,2.88.03,3.35-26.77,7.28-32.42,9.52-40.22,38.76-.45,1.69-2.85,1.72-3.33.03Z"/>
-            <path d="M233.36,332.85c-13.14-29.2-40.1-46.73-71.94-52.62-2.07-.38-1.76-3.41.34-3.42.06,0,.12,0,.18,0,24.09-.09,52.64,10.19,65.47,32.16,4.22,7.22,7.27,14.83,9.21,22.78.5,2.03-2.4,3.01-3.26,1.1Z"/>
-            <path d="M294.04,250.08l-2.78,7.72c-.55,1.52-2.7,1.52-3.25,0-4.35-11.93-4.99-13.32-17.43-17.1-1.61-.49-1.63-2.77-.03-3.3,12.08-3.97,13.26-4.9,17.25-17.42.51-1.59,2.76-1.61,3.29-.02,3.92,11.72,4.36,12.98,17.64,17.35,1.58.52,1.6,2.75.02,3.28-5.45,1.82-12.63,3.68-14.71,9.48Z"/>
-            <path d="M226.55,245.13c-3.75,10.21-10.93,17.53-21.39,21.16-1.94.67-3.21-2.01-1.47-3.1,8-5,14.71-11.7,19.79-19.6,1.13-1.76,3.79-.42,3.07,1.55Z"/>
-            <path d="M213.57,245.9c-.6,1.18-1.71,2.17-2.78,2.94-.73.52-1.73.4-2.32-.28l-25.63-29.81c-.68-.79-2.77-.94-1.8-3.01,1.28.54,1.59,1.87,2.59,2.73l29.5,25.38c.59.51.79,1.35.44,2.05Z"/>
-            <path d="M182.34,334.18c-1,.87-1.3,2.98-3.26,2.1l23.91-28.74c.63-.75,1.75-.82,2.49-.18.88.77,1.54,1.53,2.1,2.34.48.7.4,1.64-.21,2.24-8.06,7.95-16.51,14.85-25.04,22.24Z"/>
-            <!-- AIINDEX text -->
-            <path d="M245.71,381.11c-3.4,1.55-6.78.29-10.74.66l.03-41.05c3.92-.19,7.08-.29,10.59.23l.11,40.16Z"/>
-            <path d="M317.07,381.5c-3.14.69-5.68.15-9.13.43l-22.59-28.7-.38,28.33c-3.53.4-6.74.32-10.65.02v-46.81c3.23-.3,6.96-.92,9.59.04l22.14,28.18.66-28.25c3.58-.52,6.75-.4,10.28.11l.09,46.65Z"/>
-            <path d="M415.79,362.37l-21.54.29c-.54,3.38-.58,6.6.05,9.89l25.15.05c.44,3.15.48,5.87.04,9.15l-36.31.05.1-47.37h35.46c.63,3.16.43,5.72.2,9.04l-24.79.23c-.43,3.36-.31,6.27-.08,9.56l21.39.06c.73,2.74.54,5.07.32,9.05Z"/>
-            <path d="M469.74,381.46c-4.23.53-7.9.25-12.07.28l-10.77-15.81-10.56,15.58c-3.99.21-7.98.46-12.48-.14l16.33-23.52-14.8-22.98c4.29-1.08,7.79-.21,11.94-.48l9.83,14.5,9.29-14.32c3.97-.09,7.64-.74,11.98.3l-14.34,22.36,15.64,24.21Z"/>
-            <path d="M262.45,381.52c-3.93.53-6.88.38-10.75.11l-.02-46.83c3.87-.26,6.86-.3,10.54-.04l.22,46.76Z"/>
-            <path d="M352.92,381.45c-8.3.95-15.71.07-23.79.31l-.09-47.3c8.39.14,16.47-.62,24.44.42,12.25,1.6,20.93,11.39,20.94,23.31.01,11.74-8.6,21.77-21.49,23.26Z"/>
-            <path d="M352.79,371.7c-4.43,1.06-8.53.47-12.85.39l-.08-27.83c4.1-.52,8.22-.65,12.47.23,6.69,1.38,10.4,7.01,10.69,12.87.32,6.41-3.19,12.65-10.23,14.34Z"/>
-            <path d="M212.6,371.69l-20.37.04c-2.09,2.68-2.06,7.05-4.58,9.47-2.7,1.34-7.04.35-10.88.25l20.1-46.77c3.82-.48,7.21-.5,10.95.16l20.43,46.44c-3.94.92-7.57.37-11.41.37l-4.23-9.97Z"/>
-            <path d="M208.66,361.91c-4.42.66-7.79.37-12.3.2,1.61-5.13,3.71-9.23,6.01-14.48,2.57,4.64,4.01,8.81,6.29,14.28Z" fill="black"/>
-            <!-- Secondary sparkle -->
-            <path d="M177.79,244.49c-12.24,4.07-13.47,4.86-17.31,17.19-.5,1.6-2.75,1.62-3.29.03-4.18-12.38-5.71-13.61-17.94-17.11-1.68-.48-1.67-2.86.01-3.33,12.49-3.48,13.77-5.06,17.81-17.42.52-1.6,2.78-1.59,3.29.01,3.98,12.43,4.94,13.27,17.41,17.35,1.58.52,1.59,2.76,0,3.29Z"/>
-            <!-- Checkboxes -->
-            <path d="M54.19,387.04c-6.92.03-13.73-4.68-13.75-12.07l-.19-53.92c-.02-6.74,5.7-12.52,12.19-12.55l54.84-.26c7.5-.04,14.43,4.87,14.46,12.89l.24,51.73c.03,7.35-4.63,13.89-12.1,13.92"/>
-            <path d="M52.5,349.93l8.42-8.32,12.34,13.24,29.77-33.35c3.52,1.61,5.59,4.95,8.82,7.5l-37.95,43.09-21.39-22.16Z" fill="black"/>
-            <path d="M54.19,293.99c-6.92.03-13.73-4.68-13.75-12.07l-.19-53.92c-.02-6.74,5.7-12.52,12.19-12.55l54.84-.26c7.5-.04,14.43,4.87,14.46,12.89l.24,51.73c.03,7.35-4.63,13.89-12.1,13.92"/>
-            <path d="M52.5,256.88l8.42-8.32,12.34,13.24,29.77-33.35c3.52,1.61,5.59,4.95,8.82,7.5l-37.95,43.09-21.39-22.16Z" fill="black"/>
-            <path d="M54.19,200.94c-6.92.03-13.73-4.68-13.75-12.07l-.19-53.92c-.02-6.74,5.7-12.52,12.19-12.55l54.84-.26c7.5-.04,14.43,4.87,14.46,12.89l.24,51.73c.03,7.35-4.63,13.89-12.1,13.92"/>
-            <path d="M52.5,163.83l8.42-8.32,12.34,13.24,29.77-33.35c3.52,1.61,5.59,4.95,8.82,7.5l-37.95,43.09-21.39-22.16Z" fill="black"/>
-        </svg>';
-        
-        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+        return plugins_url('assets/icon.png', __FILE__);
     }
     
     /**
@@ -130,6 +113,27 @@ class AIIndex_Schema_Manager {
             'methods' => 'GET',
             'callback' => array($this, 'list_llms'),
             'permission_callback' => '__return_true',
+        ));
+        
+        // Which pages changed since the llms files were published
+        register_rest_route('aiindex/v1', '/llms-status', array(
+            'methods' => 'GET',
+            'callback' => function () {
+                return new WP_REST_Response(array('success' => true) + AIIndex_Freshness::status(), 200);
+            },
+            'permission_callback' => array($this, 'verify_request'),
+        ));
+        
+        // Set page intents and check a schema without saving it
+        register_rest_route('aiindex/v1', '/intents', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'receive_intents'),
+            'permission_callback' => array($this, 'verify_request'),
+        ));
+        register_rest_route('aiindex/v1', '/validate', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'validate_schema'),
+            'permission_callback' => array($this, 'verify_request'),
         ));
         
         // Health check
@@ -189,7 +193,7 @@ class AIIndex_Schema_Manager {
         
         $schema_id = sanitize_text_field($schema_id);
         $json_content = $params['json_content'];
-        $target_pages = isset($params['target_pages']) ? array_map('esc_url_raw', $params['target_pages']) : array('*');
+        $target_pages = isset($params['target_pages']) ? AIIndex_Output::clean_targets($params['target_pages']) : array('*');
         $title = isset($params['title']) ? sanitize_text_field($params['title']) : '';
         $schema_type = isset($params['schema_type']) ? sanitize_text_field($params['schema_type']) : (isset($params['type']) ? sanitize_text_field($params['type']) : 'Custom');
         
@@ -200,6 +204,9 @@ class AIIndex_Schema_Manager {
                 return new WP_Error('invalid_json', 'Invalid JSON content', array('status' => 400));
             }
             $json_content = $decoded;
+        }
+        if (!is_array($json_content) || !$json_content) {
+            return new WP_Error('invalid_json', 'Invalid JSON content', array('status' => 400));
         }
         
         // Store schema
@@ -222,7 +229,36 @@ class AIIndex_Schema_Manager {
             'success' => true,
             'message' => 'Schema saved successfully',
             'schema_id' => $schema_id,
+            // Saved either way; these help the platform show what to correct.
+            'warnings' => AIIndex_Schema_Validator::check($json_content),
         ), 200);
+    }
+    
+    /**
+     * Set the SEO Colour Wheel intent of pages, by address
+     */
+    public function receive_intents(WP_REST_Request $request) {
+        $params = $request->get_json_params();
+        if (empty($params['items']) || !is_array($params['items'])) {
+            return new WP_Error('invalid_data', 'Missing items', array('status' => 400));
+        }
+        $result = AIIndex_Intent::import($params['items']);
+        $this->log_action('intents_received', $result['saved'] . ' pages');
+        return new WP_REST_Response(array('success' => true) + $result, 200);
+    }
+    
+    /**
+     * Check a schema without saving it
+     */
+    public function validate_schema(WP_REST_Request $request) {
+        $params = $request->get_json_params();
+        $content = isset($params['json_content']) ? $params['json_content'] : null;
+        $content = is_string($content) ? json_decode($content, true) : $content;
+        if (!is_array($content)) {
+            return new WP_Error('invalid_json', 'Invalid JSON content', array('status' => 400));
+        }
+        $warnings = AIIndex_Schema_Validator::check($content);
+        return new WP_REST_Response(array('success' => true, 'valid' => !$warnings, 'warnings' => $warnings), 200);
     }
     
     /**
@@ -231,19 +267,29 @@ class AIIndex_Schema_Manager {
     public function receive_llms(WP_REST_Request $request) {
         $params = $request->get_json_params();
         
-        if (empty($params['file_type']) || empty($params['content'])) {
+        if (!is_array($params) || !isset($params['file_type'], $params['content']) ||
+            !is_string($params['file_type']) || !is_string($params['content']) ||
+            trim($params['content']) === '') {
             return new WP_Error('invalid_data', 'Missing required fields (file_type and content)', array('status' => 400));
         }
         
-        $file_type = sanitize_text_field($params['file_type']);
+        $file_type = $params['file_type'];
         
         // Validate file type
-        if (!in_array($file_type, array('llms.txt', 'llms-full.txt'))) {
+        if (!in_array($file_type, array('llms.txt', 'llms-full.txt'), true)) {
             return new WP_Error('invalid_file_type', 'Invalid file type. Must be llms.txt or llms-full.txt', array('status' => 400));
         }
         
-        // Sanitize content (allow markdown formatting)
-        $content = wp_kses_post($params['content']);
+        // These are plain-text files from an authenticated push, not HTML.
+        // Preserve generated Markdown, metadata, Unicode and subdomain links exactly.
+        $content = $params['content'];
+
+        // Do not report a successful push or replace stored data if publication fails.
+        if (!$this->save_llms_file($file_type, $content)) {
+            return new WP_Error('file_write_failed',
+                'Could not publish ' . $file_type . '. Check permissions on the website root directory; the previous file has been kept.',
+                array('status' => 500));
+        }
         
         // Store LLMs file
         $llms_files = get_option('aiindex_llms_files', array());
@@ -252,12 +298,10 @@ class AIIndex_Schema_Manager {
             'content' => $content,
             'updated_at' => current_time('mysql'),
             'size' => strlen($content),
+            'sha256' => hash('sha256', $content),
         );
         
-        update_option('aiindex_llms_files', $llms_files);
-        
-        // Also save to actual file in root directory for public access
-        $this->save_llms_file($file_type, $content);
+        update_option('aiindex_llms_files', $llms_files, false);
         
         // Log the action
         $this->log_action('llms_received', $file_type, $file_type);
@@ -267,6 +311,7 @@ class AIIndex_Schema_Manager {
             'message' => $file_type . ' saved successfully',
             'file_type' => $file_type,
             'size' => strlen($content),
+            'sha256' => hash('sha256', $content),
             'url' => home_url('/' . $file_type),
         ), 200);
     }
@@ -275,20 +320,31 @@ class AIIndex_Schema_Manager {
      * Save LLMs file to WordPress root directory
      */
     private function save_llms_file($file_type, $content) {
-        // Get WordPress root directory
-        $root_dir = ABSPATH;
+        // Use the public website root even when WordPress lives in a subdirectory.
+        if (!function_exists('get_home_path')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+        $root_dir = trailingslashit(get_home_path());
         $file_path = $root_dir . $file_type;
-        
-        // Try to write file
-        $result = @file_put_contents($file_path, $content);
-        
-        if ($result === false) {
-            // Log error but don't fail the request
-            error_log('AIIndex: Failed to write ' . $file_type . ' to ' . $file_path);
+
+        if (!is_dir($root_dir) || !is_writable($root_dir) || is_link($file_path)) {
             return false;
         }
-        
-        return true;
+
+        // Write alongside the destination, then atomically replace it. Never truncate
+        // the live file while a crawler is reading it or when a write is incomplete.
+        $temporary = @tempnam($root_dir, '.aiindex-');
+        if ($temporary === false) {
+            return false;
+        }
+        $written = @file_put_contents($temporary, $content, LOCK_EX);
+        $permissions = defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : 0644;
+        $published = $written === strlen($content) &&
+            @chmod($temporary, $permissions) && @rename($temporary, $file_path);
+        if (!$published) {
+            @unlink($temporary);
+        }
+        return $published;
     }
     
     /**
@@ -303,6 +359,7 @@ class AIIndex_Schema_Manager {
                 'file_type' => $file_type,
                 'updated_at' => $data['updated_at'],
                 'size' => $data['size'],
+                'sha256' => isset($data['sha256']) ? $data['sha256'] : hash('sha256', $data['content']),
                 'url' => home_url('/' . $file_type),
             );
         }
@@ -368,71 +425,8 @@ class AIIndex_Schema_Manager {
             'php_version' => PHP_VERSION,
             'timestamp' => current_time('mysql'),
             'llms_files' => array_keys($llms_files),
+            'features' => array('warnings', 'validate', 'intents', 'rank_math_modes', 'llms_status', 'intent_map'),
         ), 200);
-    }
-    
-    /**
-     * Output schemas in wp_head
-     */
-    public function output_schemas() {
-        $schemas = get_option('aiindex_schemas', array());
-        
-        if (empty($schemas)) {
-            return;
-        }
-        
-        $current_url = $this->get_current_url();
-        
-        foreach ($schemas as $schema) {
-            if ($this->should_display_schema($schema, $current_url)) {
-                $json = json_encode($schema['json_content'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-                echo "\n<!-- AIIndex Schema: " . esc_html($schema['title']) . " -->\n";
-                echo '<script type="application/ld+json">' . $json . '</script>' . "\n";
-            }
-        }
-    }
-    
-    /**
-     * Check if schema should display on current page
-     */
-    private function should_display_schema($schema, $current_url) {
-        $target_pages = $schema['target_pages'];
-        
-        // Wildcard means all pages
-        if (in_array('*', $target_pages)) {
-            return true;
-        }
-        
-        // Check exact match or pattern match
-        foreach ($target_pages as $pattern) {
-            // Exact match
-            if ($pattern === $current_url) {
-                return true;
-            }
-            
-            // Wildcard pattern matching
-            $regex_pattern = str_replace(array('\*', '\?'), array('.*', '.'), preg_quote($pattern, '/'));
-            if (preg_match('/^' . $regex_pattern . '$/i', $current_url)) {
-                return true;
-            }
-            
-            // Path-only matching
-            $current_path = parse_url($current_url, PHP_URL_PATH);
-            $pattern_path = parse_url($pattern, PHP_URL_PATH);
-            if ($current_path === $pattern_path) {
-                return true;
-            }
-        }
-        
-        return false;
-    }
-    
-    /**
-     * Get current page URL
-     */
-    private function get_current_url() {
-        global $wp;
-        return home_url(add_query_arg(array(), $wp->request));
     }
     
     /**
@@ -454,7 +448,7 @@ class AIIndex_Schema_Manager {
         
         // Keep only last 100 logs
         $logs = array_slice($logs, -100);
-        update_option('aiindex_logs', $logs);
+        update_option('aiindex_logs', $logs, false);
     }
     
     /**
@@ -505,6 +499,19 @@ class AIIndex_Schema_Manager {
     public function register_settings() {
         register_setting('aiindex_settings', 'aiindex_api_secret');
         register_setting('aiindex_settings', 'aiindex_enable_logging');
+        register_setting('aiindex_settings', 'aiindex_rank_math_mode', array('sanitize_callback' => function ($value) {
+            return is_string($value) && isset(AIIndex_Output::modes()[$value]) ? $value : 'keep';
+        }));
+        register_setting('aiindex_settings', 'aiindex_intent_mode', array('sanitize_callback' => function ($value) {
+            return in_array($value, array('off', 'set', 'all'), true) ? $value : 'off';
+        }));
+        foreach (array('aiindex_intent_map', 'aiindex_technical_site') as $flag) {
+            register_setting('aiindex_settings', $flag, array('sanitize_callback' => function ($value) {
+                return $value ? '1' : '';
+            }));
+        }
+        register_setting('aiindex_settings', 'aiindex_contact_url', array('sanitize_callback' => 'esc_url_raw'));
+        register_setting('aiindex_settings', 'aiindex_framework_url', array('sanitize_callback' => 'esc_url_raw'));
     }
     
     /**
@@ -530,6 +537,8 @@ class AIIndex_Schema_Manager {
             .aiindex-file-card { border-left: 4px solid #28a745; padding-left: 15px; margin-bottom: 15px; }
             .aiindex-file-meta { color: #666; font-size: 12px; margin-bottom: 10px; }
             .aiindex-copy-btn { margin-left: 10px; }
+            .aiindex-issues { background: #fff8e5; border: 1px solid #f0c33c; border-radius: 4px; padding: 8px 12px; margin: 8px 0; }
+            .aiindex-issues ul { list-style: disc; margin: 6px 0 0 20px; }
             .aiindex-header-icon { font-size: 24px; }
         </style>';
     }
@@ -573,6 +582,22 @@ class AIIndex_Schema_Manager {
                                 <?php _e('Updated:', 'aiindex-schema-manager'); ?> <?php echo esc_html($schema['updated_at']); ?> |
                                 <?php _e('Target:', 'aiindex-schema-manager'); ?> <?php echo esc_html(implode(', ', $schema['target_pages'])); ?>
                             </p>
+                            <?php $issues = AIIndex_Schema_Validator::check($schema['json_content']); ?>
+                            <?php if ($issues) : ?>
+                                <details class="aiindex-issues" open>
+                                    <summary><?php printf(esc_html(_n('%d thing to check', '%d things to check', count($issues), 'aiindex-schema-manager')), count($issues)); ?></summary>
+                                    <ul><?php foreach ($issues as $issue) : ?><li><?php echo esc_html($issue); ?></li><?php endforeach; ?></ul>
+                                </details>
+                            <?php endif; ?>
+                            <?php if (AIIndex_Admin::is_local($schema['id'])) : ?>
+                                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                                    <a class="button" href="<?php echo esc_url(admin_url('admin.php?page=aiindex-edit&schema=' . rawurlencode($schema['id']))); ?>"><?php _e('Edit', 'aiindex-schema-manager'); ?></a>
+                                    <input type="hidden" name="action" value="aiindex_delete_schema" />
+                                    <input type="hidden" name="schema_id" value="<?php echo esc_attr($schema['id']); ?>" />
+                                    <?php wp_nonce_field('aiindex_delete_schema'); ?>
+                                    <button class="button-link button-link-delete" onclick="return confirm('<?php echo esc_js(__('Delete this schema?', 'aiindex-schema-manager')); ?>')"><?php _e('Delete', 'aiindex-schema-manager'); ?></button>
+                                </form>
+                            <?php endif; ?>
                             <details>
                                 <summary><?php _e('View JSON-LD', 'aiindex-schema-manager'); ?></summary>
                                 <pre class="aiindex-code"><?php echo esc_html(json_encode($schema['json_content'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)); ?></pre>
@@ -630,8 +655,13 @@ class AIIndex_Schema_Manager {
             <div class="aiindex-card">
                 <h3>🤖 <?php _e('About LLMs.txt', 'aiindex-schema-manager'); ?></h3>
                 <p><?php _e('LLMs.txt files help AI agents and crawlers understand your site content. These files are pushed from the AIIndex platform and served at your site root.', 'aiindex-schema-manager'); ?></p>
+                <p><?php _e('Save All Settings protects your dashboard inputs. Refresh page titles checks and saves current titles without changing categories, page addresses or existing content. Afterwards, generate the files and push them here to replace the published versions.', 'aiindex-schema-manager'); ?></p>
+                <p><?php _e('Crawl Entire Site and Include subdomains supply content for llms-full.txt only. The llms.txt directory continues to use your selected categories, pages and agent choices, including OAI-SearchBot when selected. Scraping and refresh progress are managed in the dashboard, not in this plugin.', 'aiindex-schema-manager'); ?></p>
+                <p><?php _e('If a successful push still shows old text publicly, clear your website or CDN cache for llms.txt and llms-full.txt. This plugin does not automatically purge external caches.', 'aiindex-schema-manager'); ?></p>
                 <p><strong><?php _e('Endpoint:', 'aiindex-schema-manager'); ?></strong> <code><?php echo rest_url('aiindex/v1/llms'); ?></code></p>
             </div>
+            
+            <?php AIIndex_Freshness::card(); ?>
             
             <div class="aiindex-card">
                 <h3>📁 <?php _e('Active Files', 'aiindex-schema-manager'); ?> (<?php echo count($llms_files); ?>)</h3>
@@ -689,6 +719,62 @@ class AIIndex_Schema_Manager {
                                 <p class="description">
                                     <?php _e('Enter the API secret from your AIIndex dashboard. This must match the secret shown when you added this site.', 'aiindex-schema-manager'); ?>
                                 </p>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="aiindex-card">
+                    <h3><?php _e('Rank Math', 'aiindex-schema-manager'); ?></h3>
+                    <table class="form-table">
+                        <tr>
+                            <th scope="row"><label for="aiindex_rank_math_mode"><?php _e('When both add schema', 'aiindex-schema-manager'); ?></label></th>
+                            <td>
+                                <select id="aiindex_rank_math_mode" name="aiindex_rank_math_mode">
+                                    <?php foreach (AIIndex_Output::modes() as $key => $label) : ?>
+                                        <option value="<?php echo esc_attr($key); ?>" <?php selected(get_option('aiindex_rank_math_mode', 'keep'), $key); ?>><?php echo esc_html($label); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <p class="description"><?php _e('Merge gives one combined block. Replace turns Rank Math schema off only on pages with their own AIIndex schema. Titles, descriptions and sitemaps are never affected. You can change this for one page under Page Intent.', 'aiindex-schema-manager'); ?></p>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="aiindex-card">
+                    <h3><?php _e('Intent schema', 'aiindex-schema-manager'); ?></h3>
+                    <table class="form-table">
+                        <tr>
+                            <th scope="row"><label for="aiindex_intent_mode"><?php _e('Publish intent', 'aiindex-schema-manager'); ?></label></th>
+                            <td>
+                                <select id="aiindex_intent_mode" name="aiindex_intent_mode">
+                                    <?php foreach (array('off' => __('Off', 'aiindex-schema-manager'), 'set' => __('Only pages I have set', 'aiindex-schema-manager'), 'all' => __('Every page, using suggestions where unset', 'aiindex-schema-manager')) as $key => $label) : ?>
+                                        <option value="<?php echo esc_attr($key); ?>" <?php selected(get_option('aiindex_intent_mode', 'off'), $key); ?>><?php echo esc_html($label); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php _e('Site intent map', 'aiindex-schema-manager'); ?></th>
+                            <td><label><input type="checkbox" name="aiindex_intent_map" value="1" <?php checked(get_option('aiindex_intent_map')); ?> /> <?php _e('Publish a map of pages grouped by intent, on the homepage', 'aiindex-schema-manager'); ?></label>
+                            <p class="description"><?php _e('Lists up to 25 pages for each intent, with the total. Pages set to noindex in Rank Math and password-protected pages are left out.', 'aiindex-schema-manager'); ?></p></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php _e('Technical content', 'aiindex-schema-manager'); ?></th>
+                            <td><label><input type="checkbox" name="aiindex_technical_site" value="1" <?php checked(get_option('aiindex_technical_site')); ?> /> <?php _e('This site has specification-led pages, so suggest the Application intent', 'aiindex-schema-manager'); ?></label></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="aiindex_contact_url"><?php _e('Quote or contact page', 'aiindex-schema-manager'); ?></label></th>
+                            <td>
+                                <input type="url" id="aiindex_contact_url" name="aiindex_contact_url" class="regular-text" value="<?php echo esc_attr(get_option('aiindex_contact_url', '')); ?>" />
+                                <p class="description"><?php _e('Used as the next step on Product and Desire pages.', 'aiindex-schema-manager'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="aiindex_framework_url"><?php _e('SEO Colour Wheel page', 'aiindex-schema-manager'); ?></label></th>
+                            <td>
+                                <input type="url" id="aiindex_framework_url" name="aiindex_framework_url" class="regular-text" placeholder="https://content-intent-audit.answers-hub.club/about" value="<?php echo esc_attr(get_option('aiindex_framework_url', '')); ?>" />
+                                <p class="description"><?php _e('Optional. A page that explains the framework, so the labels link back to it.', 'aiindex-schema-manager'); ?></p>
                             </td>
                         </tr>
                     </table>

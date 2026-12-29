@@ -1,0 +1,194 @@
+{
+ "Organization (two addresses)": {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://REPLACE/#organization",
+  "name": "REPLACE",
+  "url": "https://REPLACE/",
+  "logo": "https://REPLACE/logo.png",
+  "telephone": "REPLACE",
+  "email": "REPLACE",
+  "address": [
+   {
+    "@type": "PostalAddress",
+    "name": "Trading address",
+    "streetAddress": "REPLACE",
+    "addressLocality": "REPLACE",
+    "postalCode": "REPLACE",
+    "addressCountry": "GB"
+   },
+   {
+    "@type": "PostalAddress",
+    "name": "Registered office",
+    "streetAddress": "REPLACE",
+    "addressLocality": "REPLACE",
+    "postalCode": "REPLACE",
+    "addressCountry": "GB"
+   }
+  ],
+  "areaServed": {
+   "@type": "Country",
+   "name": "United Kingdom"
+  },
+  "sameAs": [
+   "https://REPLACE"
+  ]
+ },
+ "Service with catalogue and areas": {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "@id": "https://REPLACE/#service",
+  "name": "REPLACE",
+  "serviceType": "REPLACE",
+  "description": "REPLACE",
+  "url": "https://REPLACE/",
+  "provider": {
+   "@id": "https://REPLACE/#organization"
+  },
+  "areaServed": [
+   {
+    "@type": "City",
+    "name": "London"
+   },
+   {
+    "@type": "AdministrativeArea",
+    "name": "REPLACE"
+   }
+  ],
+  "hasOfferCatalog": {
+   "@type": "OfferCatalog",
+   "name": "REPLACE",
+   "itemListElement": [
+    {
+     "@type": "Offer",
+     "itemOffered": {
+      "@type": "Service",
+      "name": "REPLACE",
+      "description": "REPLACE",
+      "url": "https://REPLACE/"
+     }
+    }
+   ]
+  }
+ },
+ "Local business": {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": "https://REPLACE/#business",
+  "name": "REPLACE",
+  "url": "https://REPLACE/",
+  "telephone": "REPLACE",
+  "address": {
+   "@type": "PostalAddress",
+   "streetAddress": "REPLACE",
+   "addressLocality": "REPLACE",
+   "postalCode": "REPLACE",
+   "addressCountry": "GB"
+  },
+  "openingHoursSpecification": {
+   "@type": "OpeningHoursSpecification",
+   "dayOfWeek": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday"
+   ],
+   "opens": "09:00",
+   "closes": "17:00"
+  },
+  "areaServed": [
+   {
+    "@type": "City",
+    "name": "REPLACE"
+   }
+  ]
+ },
+ "Product with price": {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "REPLACE",
+  "description": "REPLACE",
+  "image": "https://REPLACE/image.jpg",
+  "brand": {
+   "@type": "Brand",
+   "name": "REPLACE"
+  },
+  "offers": {
+   "@type": "Offer",
+   "price": "0.00",
+   "priceCurrency": "GBP",
+   "availability": "https://schema.org/InStock",
+   "url": "https://REPLACE/"
+  }
+ },
+ "Software or app": {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "REPLACE",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "description": "REPLACE",
+  "url": "https://REPLACE/",
+  "featureList": [
+   "REPLACE"
+  ]
+ },
+ "Article": {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "REPLACE",
+  "description": "REPLACE",
+  "image": "https://REPLACE/image.jpg",
+  "datePublished": "REPLACE-WITH-DATE",
+  "author": {
+   "@type": "Person",
+   "name": "REPLACE",
+   "url": "https://REPLACE"
+  },
+  "publisher": {
+   "@id": "https://REPLACE/#organization"
+  },
+  "mainEntityOfPage": "https://REPLACE/"
+ },
+ "Video": {
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "REPLACE",
+  "description": "REPLACE",
+  "thumbnailUrl": "https://REPLACE/thumb.jpg",
+  "uploadDate": "REPLACE-WITH-DATE",
+  "contentUrl": "https://REPLACE/video.mp4"
+ },
+ "Glossary (defined terms)": {
+  "@context": "https://schema.org",
+  "@type": "DefinedTermSet",
+  "@id": "https://REPLACE/#glossary",
+  "name": "REPLACE",
+  "hasDefinedTerm": [
+   {
+    "@type": "DefinedTerm",
+    "name": "REPLACE",
+    "description": "REPLACE"
+   }
+  ]
+ },
+ "Breadcrumbs": {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://REPLACE/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "REPLACE",
+    "item": "https://REPLACE/"
+   }
+  ]
+ }
+}

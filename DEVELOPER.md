@@ -1,231 +1,71 @@
-<?php
-/**
- * AIIndex Schema Manager - GitHub Auto-Updater
- * 
- * Checks GitHub releases for plugin updates and enables one-click updates
- * through the WordPress admin dashboard.
- */
+# AIIndex Schema Manager: developer notes
 
-if (!defined('ABSPATH')) {
-    exit;
-}
+## Files
 
-class AIIndex_Schema_Updater {
-    
-    private $slug;
-    private $plugin_file;
-    private $github_repo;
-    private $github_response;
-    private $plugin_data;
-    private $authorize_token;
-    
-    public function __construct() {
-        $this->slug = 'aiindex-schema-manager';
-        $this->plugin_file = 'aiindex-schema-manager/aiindex-schema-manager.php';
-        $this->github_repo = 'AnnieVFreelance/aiindex-wp-plugin';
-        
-        add_filter('pre_set_site_transient_update_plugins', array($this, 'check_update'));
-        add_filter('plugins_api', array($this, 'plugin_info'), 20, 3);
-        add_filter('upgrader_post_install', array($this, 'after_install'), 10, 3);
-        add_action('upgrader_process_complete', array($this, 'purge_cache'), 10, 2);
-    }
-    
-    /**
-     * Get plugin data from main file header
-     */
-    private function get_plugin_data() {
-        if (!$this->plugin_data) {
-            $this->plugin_data = get_plugin_data(AIINDEX_SCHEMA_PLUGIN_DIR . 'aiindex-schema-manager.php');
-        }
-        return $this->plugin_data;
-    }
-    
-    /**
-     * Fetch release information from GitHub
-     */
-    private function get_github_release_info() {
-        if (!empty($this->github_response)) {
-            return $this->github_response;
-        }
-        
-        $request_uri = "https://api.github.com/repos/{$this->github_repo}/releases/latest";
-        
-        $args = array(
-            'headers' => array(
-                'Accept' => 'application/vnd.github.v3+json',
-                'User-Agent' => 'WordPress/' . get_bloginfo('version'),
-            ),
-        );
-        
-        // Add authorization if token is set
-        if ($this->authorize_token) {
-            $args['headers']['Authorization'] = "Bearer {$this->authorize_token}";
-        }
-        
-        $response = wp_remote_get($request_uri, $args);
-        
-        if (is_wp_error($response)) {
-            return false;
-        }
-        
-        $response_code = wp_remote_retrieve_response_code($response);
-        if ($response_code !== 200) {
-            return false;
-        }
-        
-        $body = wp_remote_retrieve_body($response);
-        $this->github_response = json_decode($body);
-        
-        return $this->github_response;
-    }
-    
-    /**
-     * Check for updates
-     */
-    public function check_update($transient) {
-        if (empty($transient->checked)) {
-            return $transient;
-        }
-        
-        $release_info = $this->get_github_release_info();
-        
-        if (!$release_info) {
-            return $transient;
-        }
-        
-        $plugin_data = $this->get_plugin_data();
-        
-        // Compare versions (strip 'v' prefix from GitHub tag)
-        $github_version = ltrim($release_info->tag_name, 'v');
-        $current_version = $plugin_data['Version'];
-        
-        if (version_compare($github_version, $current_version, '>')) {
-            // Find the zip asset
-            $download_url = '';
-            if (!empty($release_info->assets)) {
-                foreach ($release_info->assets as $asset) {
-                    if (strpos($asset->name, '.zip') !== false) {
-                        $download_url = $asset->browser_download_url;
-                        break;
-                    }
-                }
-            }
-            
-            // Fallback to zipball
-            if (empty($download_url)) {
-                $download_url = $release_info->zipball_url;
-            }
-            
-            $transient->response[$this->plugin_file] = (object) array(
-                'slug' => $this->slug,
-                'plugin' => $this->plugin_file,
-                'new_version' => $github_version,
-                'url' => $release_info->html_url,
-                'package' => $download_url,
-                'icons' => array(),
-                'banners' => array(),
-                'tested' => get_bloginfo('version'),
-                'requires_php' => '7.4',
-            );
-        }
-        
-        return $transient;
-    }
-    
-    /**
-     * Provide plugin information for the WordPress plugin details popup
-     */
-    public function plugin_info($result, $action, $args) {
-        if ($action !== 'plugin_information') {
-            return $result;
-        }
-        
-        if ($args->slug !== $this->slug) {
-            return $result;
-        }
-        
-        $release_info = $this->get_github_release_info();
-        $plugin_data = $this->get_plugin_data();
-        
-        if (!$release_info) {
-            return $result;
-        }
-        
-        // Find download URL
-        $download_url = '';
-        if (!empty($release_info->assets)) {
-            foreach ($release_info->assets as $asset) {
-                if (strpos($asset->name, '.zip') !== false) {
-                    $download_url = $asset->browser_download_url;
-                    break;
-                }
-            }
-        }
-        if (empty($download_url)) {
-            $download_url = $release_info->zipball_url;
-        }
-        
-        return (object) array(
-            'name' => $plugin_data['Name'],
-            'slug' => $this->slug,
-            'version' => ltrim($release_info->tag_name, 'v'),
-            'author' => $plugin_data['Author'],
-            'author_profile' => $plugin_data['AuthorURI'],
-            'homepage' => $plugin_data['PluginURI'],
-            'short_description' => $plugin_data['Description'],
-            'sections' => array(
-                'description' => $plugin_data['Description'],
-                'changelog' => $this->format_changelog($release_info->body),
-            ),
-            'download_link' => $download_url,
-            'last_updated' => $release_info->published_at,
-            'requires' => '5.8',
-            'tested' => get_bloginfo('version'),
-            'requires_php' => '7.4',
-        );
-    }
-    
-    /**
-     * Format GitHub release notes as changelog
-     */
-    private function format_changelog($body) {
-        // Convert markdown to HTML
-        $changelog = nl2br(esc_html($body));
-        $changelog = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', $changelog);
-        $changelog = preg_replace('/\*(.*?)\*/', '<em>$1</em>', $changelog);
-        $changelog = preg_replace('/^- (.*)$/m', '• $1', $changelog);
-        
-        return '<div class="changelog">' . $changelog . '</div>';
-    }
-    
-    /**
-     * Handle post-installation (fix folder name from GitHub)
-     */
-    public function after_install($response, $hook_extra, $result) {
-        global $wp_filesystem;
-        
-        // Only handle our plugin
-        if (!isset($hook_extra['plugin']) || $hook_extra['plugin'] !== $this->plugin_file) {
-            return $result;
-        }
-        
-        $install_directory = plugin_dir_path($this->plugin_file);
-        $wp_filesystem->move($result['destination'], $install_directory);
-        $result['destination'] = $install_directory;
-        
-        // Reactivate plugin
-        activate_plugin($this->plugin_file);
-        
-        return $result;
-    }
-    
-    /**
-     * Purge the GitHub response cache after updates
-     */
-    public function purge_cache($upgrader, $options) {
-        if ($options['action'] === 'update' && $options['type'] === 'plugin') {
-            delete_transient('aiindex_github_response');
-            $this->github_response = null;
-        }
-    }
+| File | Purpose |
+|------|---------|
+| `aiindex-schema-manager.php` | Bootstrap, REST routes, settings and original admin screens |
+| `includes/class-output.php` | Page targeting, printing schema, Rank Math modes |
+| `includes/class-intent.php` | SEO Colour Wheel intents, suggestions and intent node |
+| `includes/class-validator.php` | Schema.org checks (`schema-vocab.json`) |
+| `includes/class-freshness.php` | Pages changed since the llms files were published |
+| `includes/class-admin.php` | Add Schema and Page Intent screens (`schema-templates.json`) |
+| `includes/class-updater.php` | Updates from GitHub releases |
+
+## Signing requests
+
+Send `X-AIIndex-Timestamp` (Unix seconds, valid for 5 minutes) and `X-AIIndex-Signature`, an HMAC-SHA256 of `timestamp + raw body` using the site's API secret. Base path: `/wp-json/aiindex/v1`.
+
+## Endpoints added since 1.3.0
+
+- `POST /schema` now also returns `warnings`, a list of plain-English issues. The schema is saved either way.
+- `POST /validate` with `{"json_content": {...}}` returns `valid` and `warnings` without saving.
+- `POST /intents` with `{"items": [{"url": "/about/", "intent": "brand"}]}` returns `saved` and `skipped`.
+- `GET /llms-status` (signed, empty body) returns `published`, `needs_update`, `count` and up to 50 `pages`, each `new`, `updated` or `removed`.
+- `GET /health` lists `features`, so the platform can check what an installed version supports.
+
+Intents: `brand`, `product`, `presentation`, `desire`, `application`, `functional`, `informational`, or `none` to leave a page out.
+
+## Filters
+
+- `aiindex_suggested_intent` ($intent, $post)
+- `aiindex_site_intent_map` ($list)
+- `aiindex_intent_node` ($node, $intent, $post_id)
+
+## Releasing
+
+1. Update the version in the plugin header, `AIINDEX_SCHEMA_VERSION` and `CHANGELOG.md`.
+2. Commit, then publish a GitHub release tagged with the version, such as `v1.5.0`. The workflow builds and attaches the zip.
+3. Sites running 1.3.0 or later can update from wp-admin, if the repository is public.
+
+**Sites on any version before 1.3.0 must not use one-click update.** The old version's updater moves the plugin out of the plugins folder. Upload the zip in wp-admin and choose "Replace current with uploaded".
+
+## Matching the AiIndex site to 1.5.0
+
+Existing pushes keep working, so these changes can be made one at a time.
+
+1. **Check the version first.** Call `GET /health` and read `features`. If it is missing, the site runs an older plugin: hide the new options and ask the user to update.
+2. **Show warnings after a push.** `POST /schema` returns `warnings`. List them beside the schema. An empty list means nothing was found.
+3. **Add a "Check schema" button.** Send the JSON to `POST /validate` before pushing.
+4. **Add an intent setting for each page.** Send the choices to `POST /intents`. Show any addresses returned in `skipped`, because the plugin could not match them to a published page.
+5. **Add more schema types to the form:** Service, OfferCatalog, LocalBusiness, SoftwareApplication and DefinedTermSet. `includes/schema-templates.json` has starting points. The plugin accepts any valid JSON-LD.
+6. **Allow several addresses** by sending `address` as a list, and several areas by sending `areaServed` as a list.
+7. **Prompt people to refresh llms files.** Call `GET /llms-status` when a site's dashboard opens. If `needs_update` is true, show the count and pages beside the Generate button.
+8. **Use the Site Intent Mapper's categories** for step 4, so the site, the mapper and the plugin agree.
+9. **Send `*` for every page.** Paths can be sent with or without a trailing slash.
+
+The Rank Math setting is chosen in WordPress. The site cannot change it.
+
+### Schema payload (unchanged)
+
+```json
+{
+  "schema_id": "unique-id",
+  "title": "Name shown in WordPress",
+  "schema_type": "Service",
+  "json_content": { "@context": "https://schema.org", "@type": "Service", "name": "Example" },
+  "target_pages": ["/services/"]
 }
+```
+
+Sign the exact body that is sent. Never call these endpoints from the browser, because that would expose the API secret.
