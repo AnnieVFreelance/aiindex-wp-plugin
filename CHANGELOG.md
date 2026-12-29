@@ -7,8 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Planned
-- Import/export functionality
+### Fixed
+- README: download link, schema types, and update steps for versions older than 1.3.0.
 
 ---
 

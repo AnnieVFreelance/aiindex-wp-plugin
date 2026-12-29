@@ -12,12 +12,14 @@ The AIIndex Schema Manager plugin allows your WordPress site to receive and disp
 
 ### Method 1: Upload via WordPress Admin (Recommended)
 
-1. Download the plugin ZIP from the [AiIndex plugin guide](https://ai.answers-hub.club/plugin-guide), or use the supplied version 1.3.0 ZIP. The GitHub download is updated only after a separate release is published.
+1. Download [aiindex-schema-manager.zip](https://github.com/AnnieVFreelance/aiindex-wp-plugin/releases/latest/download/aiindex-schema-manager.zip). Don't use GitHub's "Source code" files.
 2. Go to your WordPress Admin → **Plugins** → **Add New**
 3. Click **Upload Plugin**
 4. Choose the downloaded ZIP file
 5. Click **Install Now**
 6. Click **Activate Plugin**
+
+Already have the plugin? See [Updating](#updating). You don't need to delete it first.
 
 ### Method 2: Manual FTP Upload
 
@@ -71,19 +73,7 @@ The AIIndex Schema Manager plugin allows your WordPress site to receive and disp
 
 ### Schema Types Supported
 
-- Article
-- Product
-- Organization
-- WebPage
-- FAQPage
-- HowTo
-- Recipe
-- Event
-- Person
-- Review
-- BreadcrumbList
-- VideoObject
-- Custom
+The plugin accepts any Schema.org type as JSON-LD and checks it against the Schema.org vocabulary. Common choices are Organization, LocalBusiness, Service, OfferCatalog, Product, SoftwareApplication, Article, VideoObject, Review, Event, BreadcrumbList and DefinedTermSet.
 
 ---
 
@@ -125,15 +115,21 @@ Schema.org has no official intent type, so the plugin labels pages with standard
 
 ---
 
-## Automatic Updates
+## Updating
 
-Version 1.3.0 can also be installed using **Plugins → Add New → Upload Plugin**. Choose the new ZIP and confirm replacement of the existing plugin. Existing API secrets, schemas and LLM files are kept. Back up your site first.
+Back up your site first. Your API secret, settings, schemas and LLM files are kept.
 
-The plugin checks for updates from GitHub automatically. When a new version is available:
+### Upload and replace (any version)
 
-1. Go to **Plugins** in WordPress Admin
-2. You'll see an update notice for AIIndex Schema Manager
-3. Click **Update Now** to install the latest version
+1. Download [aiindex-schema-manager.zip](https://github.com/AnnieVFreelance/aiindex-wp-plugin/releases/latest/download/aiindex-schema-manager.zip) and keep it zipped
+2. Go to **Plugins > Add New > Upload Plugin**, choose the ZIP and click **Install Now**
+3. Choose **Replace current with uploaded**
+
+### Update Now (version 1.3.0 or later only)
+
+The plugin checks GitHub for new versions. When one is available, an update notice appears on the **Plugins** screen and you can click **Update Now**.
+
+**On a version older than 1.3.0, don't use Update Now.** It can move the plugin out of the plugins folder and switch it off. Use upload and replace instead.
 
 ---
 
